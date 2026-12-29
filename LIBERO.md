@@ -91,6 +91,10 @@ Notes:
 
 ## Fine-Tuning on LIBERO Datasets
 
+By default, fine-tuning uses the entire training split. With `--use_val_set True`, datasets without a `val` or
+`validation` split reserve the last 5% of episodes (at least one) for validation. Both loaders use normalization
+statistics from the training episodes only.
+
 First, download the LIBERO datasets as mentioned above in the Setup section above: `libero_spatial_no_noops`, `libero_object_no_noops`, `libero_goal_no_noops`, `libero_10_no_noops`. (`"_no_noops"` stands for no no-op actions, i.e., training samples with near-zero actions are filtered out).
 
 Then, launch the fine-tuning script with the OFT configuration below, replacing `X` in the first line with the number of GPUs. The command below launches fine-tuning on LIBERO-Spatial with the hyperparameters that we used in our paper. Here, batch size 8 per GPU will require ~62 GB VRAM, and batch size 1 per GPU will require ~25 GB VRAM.
