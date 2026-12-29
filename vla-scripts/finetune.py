@@ -982,6 +982,7 @@ def finetune(cfg: FinetuneConfig) -> None:
         resize_resolution=tuple(vla.module.config.image_sizes),
         shuffle_buffer_size=cfg.shuffle_buffer_size,
         image_aug=cfg.image_aug,
+        use_val_set=cfg.use_val_set,
     )
     if cfg.use_val_set:
         val_dataset = RLDSDataset(
@@ -992,6 +993,7 @@ def finetune(cfg: FinetuneConfig) -> None:
             shuffle_buffer_size=cfg.shuffle_buffer_size // 10,
             image_aug=cfg.image_aug,
             train=False,
+            use_val_set=cfg.use_val_set,
         )
 
     # [Important] Save dataset statistics so that we can unnormalize actions during inference

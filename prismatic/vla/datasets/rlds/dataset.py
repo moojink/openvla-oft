@@ -41,6 +41,7 @@ def make_dataset_from_rlds(
     data_dir: str,
     *,
     train: bool,
+    use_val_set: bool = False,
     standardize_fn: Optional[Callable[[dict], dict]] = None,
     shuffle: bool = True,
     image_obs_keys: Dict[str, Optional[str]] = {},
@@ -81,6 +82,7 @@ def make_dataset_from_rlds(
         name (str): The name of the RLDS dataset (usually "name" or "name:version").
         data_dir (str): The path to the data directory.
         train (bool): Whether to use the training or validation split.
+        use_val_set (bool): Set on both loaders to reserve validation episodes when no validation split exists.
         shuffle (bool, optional): Whether to shuffle the file read order (does NOT fully shuffle the dataset, since one
             file usually contains many trajectories)!
         standardize_fn (Callable[[dict], dict], optional): A function that, if provided, will be the first
@@ -200,23 +202,36 @@ def make_dataset_from_rlds(
         return traj
 
     builder = tfds.builder(name, data_dir=data_dir)
+    train_split, val_split = "train", "val"
+    if use_val_set and "val" not in builder.info.splits:
+        if "validation" in builder.info.splits:
+            val_split = "validation"
+        else:
+            # Split whole RLDS episodes before shuffling or flattening them into frames.
+            num_episodes = builder.info.splits["train"].num_examples
+            if num_episodes < 2:
+                raise ValueError(f"{name} needs at least two training episodes to reserve a validation set.")
+            boundary = min(round(0.95 * num_episodes), num_episodes - 1)
+            train_split, val_split = f"train[:{boundary}]", f"train[{boundary}:]"
 
     # load or compute dataset statistics
     if isinstance(dataset_statistics, str):
         with tf.io.gfile.GFile(dataset_statistics, "r") as f:
             dataset_statistics = json.load(f)
     elif dataset_statistics is None:
-        full_dataset = dl.DLataset.from_rlds(
-            builder, split="all", shuffle=False, num_parallel_reads=num_parallel_reads
+        # Both loaders must use the same training statistics, separate from the full-data cache.
+        stats_dataset = dl.DLataset.from_rlds(
+            builder, split=train_split if use_val_set else "all", shuffle=False, num_parallel_reads=num_parallel_reads
         ).traj_map(restructure, num_parallel_calls)
         # tries to load from cache, otherwise computes on the fly
         dataset_statistics = get_dataset_statistics(
-            full_dataset,
+            stats_dataset,
             hash_dependencies=(
                 str(builder.info),
                 str(state_obs_keys),
                 inspect.getsource(standardize_fn) if standardize_fn is not None else "",
-            ),
+            )
+            + ((train_split,) if use_val_set else ()),
             save_dir=builder.data_dir,
         )
     dataset_statistics = tree_map(np.array, dataset_statistics)
@@ -231,7 +246,7 @@ def make_dataset_from_rlds(
         dataset_statistics["action"]["mask"] = np.array(action_normalization_mask)
 
     # construct the dataset
-    split = "train" if train else "val"
+    split = train_split if train else val_split
 
     dataset = dl.DLataset.from_rlds(builder, split=split, shuffle=shuffle, num_parallel_reads=num_parallel_reads)
 
