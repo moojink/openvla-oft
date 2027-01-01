@@ -79,6 +79,14 @@ See [LIBERO.md](LIBERO.md) for fine-tuning/evaluating on LIBERO simulation bench
 
 See [ALOHA.md](ALOHA.md) for fine-tuning/evaluating on real-world ALOHA robot tasks.
 
+### Reading the ALOHA results
+
+[![OpenVLA-OFT+ on ALOHA, 87.8 points out of 100 averaged over four tasks](https://img.shields.io/badge/ALOHA%20%C2%B7%20OFT%2B-87.8%20points-64438E)](https://physicalysis.com/rankings/manipulation/bimanual#chart "View the results on Physicalysis")
+
+The [ALOHA recipe](ALOHA.md#fine-tuning-on-aloha-robot-data) sets `--use_film True`. For the pot task, compare that run with **OpenVLA-OFT+ (51.25 points)** in [Table XIII](https://arxiv.org/html/2502.19645v2#A1.T13). The row without FiLM scored 31.67 points.
+
+OpenVLA-OFT+ scored 100 on each of the [other three tasks](https://arxiv.org/html/2502.19645v2#A1.T10). Weighting all four tasks equally gives **87.8 points out of 100**, with partial credit for intermediate steps.
+
 ## Support
 
 If you run into any issues, please open a new GitHub issue. If you do not receive a response within 2 business days, please email Moo Jin Kim (moojink@cs.stanford.edu) to bring the issue to his attention.
